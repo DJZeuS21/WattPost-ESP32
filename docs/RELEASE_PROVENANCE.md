@@ -1,5 +1,48 @@
 # WattPost ESP32 — release provenance and verification
 
+## V20.0.20 (2026-12-27)
+
+The V20.0.20 release includes the Pulse dashboard introduced in V20.0.17,
+charge-dependent idle colors, the Pulse and Classic selector, revised
+temperature and cell balance charts, and a stable layout during history refresh.
+
+- **Firmware and embedded web UI** both report `V20.0.20`. The ESP-IDF 5.5.5
+  release build used source `ba48ed01cf71d1f33ec1b071723e29258529a25f`
+  and embeds build ID `ba48ed01cf71`.
+- **Public source export** [`fd67d26dc3fb`](https://github.com/DJZeuS21/WattPost-ESP32/commit/fd67d26dc3fb19dbd50ab32c85484bb6fdf6dc5d)
+  has a separate Git history. Tag `V20.0.20` also includes the documentation
+  and gallery update. The public firmware export matches 216 source files.
+  The standalone firmware README and removal of the development-only HTML
+  block are the two deliberate differences. All 28 packaged web resources
+  match the assets in the official binary byte for byte.
+- **Full USB installer** `WattPost-ESP32-full.bin` is 1,755,984 bytes.
+  SHA-256 `9e1d1b4e13f21732537c7f774db68530c7912df1357ae5e91193f56457167ca2`.
+  For the initial installation on a classic ESP32 with at least 4 MB flash,
+  write the full image at `0x0`. See the [installation guide](INSTALLATION.en.md).
+- **Signed Cloud OTA** uses the original 1,624,912-byte application.
+  SHA-256 `c820399831c094532eaa9fe119b3ac242d8c0b825c7066560776fb06804463fc`.
+  The detached manifest signature was verified with the embedded public key.
+  Use OTA for configured devices to preserve settings and history.
+- **Release notices** `LEGAL-NOTICES.txt` is 28,491 bytes.
+  SHA-256 `36b5bd439e5e29bdb80d79b9d33cde574ba2579a43b4098dc568be416daaf7e5`.
+
+The USB image was assembled directly from the same release build. Each
+component and all padding were compared with the original bytes. The NVS
+region contains only `0xFF`. The application is identical to the OTA payload.
+
+| Offset in the full image | Component | Bytes |
+| --- | --- | ---: |
+| `0x1000` | Bootloader | 26,208 |
+| `0x8000` | Partition table | 3,072 |
+| `0xF000` | Initial OTA data | 8,192 |
+| `0x20000` | WattPost application | 1,624,912 |
+
+The original release passed the ESP-IDF build gate. The independent public
+export passed 235 Python tests, the host C suites, six local proxy tests and
+253 web tests. [Browser capture checks](demo/capture-report.json) cover
+both languages, desktop and phone widths, the two dashboard layouts, chart
+data, settings search and the initial setup screen.
+
 ## V20.0.16 (2026-11-13)
 
 - **Firmware/web version:** `V20.0.16`. Includes the V20.0.15 RAM changes:

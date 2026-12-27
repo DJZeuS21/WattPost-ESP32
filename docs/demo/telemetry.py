@@ -67,7 +67,10 @@ def generate():
                              temp_mask=7,
                              temps=[round(sum(b[3][i] for b in bucket) / n * 10) for i in range(3)] + [None]*3))
             bucket = []
-    last = rows[-1]
+    return rows, live_sample(rows[-1])
+
+
+def live_sample(last):
     cells = [v / 1000 for v in last['cells']]
     live = dict(online=True, model='DEMO · JK-B2A20S20P', semantic_profile='JK02_32S',
                 voltage_v=last['v'], current_a=last['a'], soc=last['s'],
@@ -82,7 +85,7 @@ def generate():
                 temperatures=[dict(id=id_, supported=True, present=True, enabled=True,
                                    value_valid=True, alias_of=None, val_c=last['temps'][i] / 10)
                               for i, id_ in enumerate(['mos', 't1', 't2'])])
-    return rows, live
+    return live
 
 
 def settings():

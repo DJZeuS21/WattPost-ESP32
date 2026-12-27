@@ -1,36 +1,38 @@
 # WattPost
 
-[Українська](README.md) · **English**
+[Українська](README.md) · **English** · [V20.0.20](https://github.com/DJZeuS21/WattPost-ESP32/releases/tag/V20.0.20) · [Installation](docs/INSTALLATION.en.md) · [Gallery](docs/INTERFACE.en.md) · [Build from source](esp32_monitor/README.md)
 
-WattPost is ESP32 firmware that reads battery telemetry from a JK BMS over Bluetooth LE and displays it in a browser. The ESP32 sits near the battery; your phone or computer accesses its status over your home Wi-Fi network.
+WattPost turns an **ESP32** into a battery monitor for a **JK BMS**. The ESP32 reads the BMS over Bluetooth LE. Open the dashboard over Wi-Fi on a computer or phone to see whether the battery is charging, discharging or idle, and how much power is flowing.
 
-Local monitoring and history work without an account or internet connection. Optional WattPost Cloud access lets you check the battery away from home.
+Local monitoring and up to 14 days of history work offline without an account. To check your battery away from home, you can connect [WattPost Cloud](https://wattpost.pp.ua).
 
-[Installation](docs/INSTALLATION.en.md) · [Interface gallery](docs/INTERFACE.en.md) · [Firmware download](https://github.com/DJZeuS21/WattPost-ESP32/releases) · [Build from source](esp32_monitor/README.md)
+<a href="docs/screenshots/en/dashboard-full.png">
+  <picture>
+    <source media="(max-width: 640px)" srcset="docs/screenshots/en/dashboard-mobile.png">
+    <img src="docs/screenshots/en/dashboard.png" alt="Pulse dashboard showing a 600 W discharge at 75% charge, with 210 Ah left and a 24-hour power chart">
+  </picture>
+</a>
 
-[![Dashboard: state of charge, load and battery readings](docs/screenshots/dashboard.png)](docs/screenshots/dashboard-full.png)
+*Pulse at 20:00. The battery is supplying 600 W with 75% remaining. [See it charging at 2.4 kW](docs/screenshots/en/dashboard-charging.png) or [open the full dashboard](docs/screenshots/en/dashboard-full.png).*
 
-*Dashboard during discharge. Select the image to see the full panel, including charts and voltages for all 16 cells.*
+All screenshots use the working interface with synthetic data for a 16S, 280 Ah LiFePO₄ battery marked `DEMO`.
 
-**All demonstration screens use synthetic data**, not measurements from a real device. The example battery is a 16S LiFePO4 pack rated at 280 Ah. The device name includes `DEMO`.
+## Two dashboard layouts
 
-## What You Can See
+**Pulse** is the default. The animated line shows the direction of energy flow. When the battery is idle, the fill still indicates its charge level. The 24-hour chart shows energy received and delivered, with charging above zero in green and discharging below zero in purple.
 
-- **Live status:** charging, discharging or idle, state of charge, voltage, current, power and remaining capacity.
-- **Cells and temperatures:** individual cell voltages, minimum, maximum, voltage spread and available temperature sensors.
-- **Up to 14 days of history:** 10-minute averaged records stored in ESP32 Flash and retained across reboots. Daily energy totals, zoomable charts and an hourly load profile.
-- **Bluetooth signal:** show active JK BMS connection RSSI in Device Settings and the last measured value after disconnect.
-- **BMS settings:** inspect protection thresholds, balancing, current limits and temperature limits. For supported JK BMS models, the local interface can edit eligible parameters with change review, sequential writes and fresh readback verification. Cloud settings remain read-only.
-- **Languages:** Ukrainian and English with a UA/EN selector and a saved browser preference, across Dashboard, History, Device Settings, JK BMS Settings and First Setup.
-- **Phone access:** the same interface adapts to smaller screens; no separate app is needed.
+Choose **[Classic](docs/screenshots/en/dashboard-classic.png)** in the top bar for separate charging and discharging charts. The browser remembers your layout and language (Ukrainian or English).
 
-### A Day in History
+## What you can check
 
-[![24-hour History: changing loads, daytime charging and state of charge](docs/screenshots/history-overview.png)](docs/screenshots/history.png)
+- **Battery and cells.** Read voltage, current, remaining capacity and estimated time to full or empty. Compare individual cell voltages with the median and track the spread between the highest and lowest cells.
+- **Temperatures.** Compare current, minimum and maximum readings for each available sensor over 24 hours.
+- **History.** The ESP32 stores ten-minute averages in flash across restarts. Explore daily energy totals, zoomable charts and hourly load patterns for up to 14 days.
+- **JK BMS.** Check Bluetooth signal strength in Device Settings. On supported models, review eligible local settings before writing them and verify the values read back from the BMS. Cloud access to BMS settings is read-only.
 
-*A complete day: overnight base load, morning demand peaks, variable daytime charging and evening discharge. State of charge is calculated from current rather than drawn as an independent curve. This is a simulated scenario, not an operating log.*
+[![24-hour History with morning demand peaks, daytime charging and evening discharge](docs/screenshots/en/history-overview.png)](docs/screenshots/en/history.png)
 
-[Full gallery: weekly history, temperatures, BMS Settings and mobile views →](docs/INTERFACE.en.md)
+[Explore the phone layout, weekly charts, temperatures and BMS settings →](docs/INTERFACE.en.md)
 
 ## What You Need
 
@@ -45,7 +47,7 @@ No wired connection to the BMS is needed to read telemetry. Release the BMS Blue
 
 ## Installation and First Start
 
-1. Download **`WattPost-ESP32-full.bin`** from [Releases](https://github.com/DJZeuS21/WattPost-ESP32/releases).
+1. For a new board, download [**WattPost-ESP32-full.bin**](https://github.com/DJZeuS21/WattPost-ESP32/releases/latest/download/WattPost-ESP32-full.bin) from the [latest release](https://github.com/DJZeuS21/WattPost-ESP32/releases/latest).
 2. Write the full image over USB at address **`0x0`**, following the [step-by-step guide](docs/INSTALLATION.en.md). You do not need to build the source code.
 3. Join **`WattPost-XXXX`** Wi-Fi with password **`12345678`** and open **http://192.168.4.1/**. Select your home network and JK BMS in the setup wizard; you can add the BMS later.
 4. Rejoin your home Wi-Fi and open **http://bms.local/** or the ESP32 IP address.
@@ -80,7 +82,9 @@ If the device cannot be found or readings are missing, see [troubleshooting](doc
 
 ## Firmware Updates
 
-After the first USB installation, official updates can be installed through WattPost Cloud when the ESP32 has internet access. The device checks the signature before installation; two firmware partitions allow it to return to the previous version if the new one fails startup validation.
+Already running WattPost? Use the **signed OTA update** through WattPost Cloud to keep your settings and history. If your device already shows `V20.0.20`, this GitHub release contains the same firmware.
+
+The full USB installer is for first setup. It overwrites saved configuration. The ESP32 checks the OTA signature and can return to the previous firmware partition if the new version fails startup validation.
 
 ## Source Code & Local Build
 

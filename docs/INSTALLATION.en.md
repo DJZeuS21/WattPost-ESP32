@@ -24,14 +24,10 @@ The ESP32 is powered from any standard 5V USB phone charger or power adapter (1A
 
 ## 2. Download the Firmware Binary
 
-Navigate to the **[GitHub Releases](https://github.com/DJZeuS21/WattPost-ESP32/releases)** section and download:
+For a new board, download [**WattPost-ESP32-full.bin**](https://github.com/DJZeuS21/WattPost-ESP32/releases/latest/download/WattPost-ESP32-full.bin) from the [latest release](https://github.com/DJZeuS21/WattPost-ESP32/releases/latest). The file includes the bootloader, partition table, initial OTA data and firmware. You can verify the download using the SHA-256 in the release notes.
 
-👉 **`WattPost-ESP32-full.bin`**
-
-This is a single merged image designed for the initial USB installation: it already bundles the bootloader, partition table, initial OTA data, and the WattPost firmware. You do not need to download multiple binary files or calculate flash address offsets.
-
-> [!NOTE]
-> This merged binary is intended for the **initial installation on a new board**. Once WattPost is installed, future firmware updates are performed wirelessly and securely via Over-The-Air (OTA) updates right from the web interface, without needing a USB cable.
+> [!IMPORTANT]
+> Already running WattPost? Use a signed OTA update through WattPost Cloud to keep your settings and history. The USB installer overwrites saved configuration.
 
 ---
 
@@ -81,7 +77,7 @@ We use Espressif's official, open-source command-line tool **`esptool`**.
 
 On first boot, the ESP32 broadcasts its own Wi-Fi access point for guided setup from your phone or laptop.
 
-![WattPost First Setup Wizard](screenshots/first-setup.png)
+![WattPost First Setup Wizard](screenshots/en/first-setup.png)
 *WattPost setup wizard screen (First Setup)*
 
 1. Open the Wi-Fi settings on your phone or laptop.

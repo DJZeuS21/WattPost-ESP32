@@ -1,59 +1,75 @@
-# WattPost Interface
+# WattPost interface
 
-[← Project overview](../README.en.md) · [Українська](INTERFACE.md) · **English**
+[← Project overview](../README.en.md) · [Українська](INTERFACE.md) · **English** · [Installation](INSTALLATION.en.md)
 
-These are captures of the actual WattPost V20.0.1 local web interface. Every reading and identifier in the refreshed captures is synthetic; the device name includes `DEMO`. The scenario represents a 16S LiFePO4, 280 Ah pack, not an installed battery. Neither the interface design nor its code was changed for the screenshots.
+These browser captures show the **V20.0.20** local interface with one simulated 16S, 280 Ah LiFePO₄ battery at different times of day. The device name includes `DEMO`.
 
-## History: A Complete Day
+## Pulse while charging
 
-![24-hour History with pack voltage detail and hourly load profile](screenshots/history.png)
+At 13:10 the battery is taking in 2.4 kW at 81% charge. The green line leads into the battery. The chart below shows power over the last 24 hours, with totals for energy received and delivered.
 
-The interval runs from 20:00 on 23 October to 20:00 on 24 October 2026, Kyiv time. 145 points cover 144 ten-minute intervals. Overnight demand gradually drains the pack, with short appliance peaks in the morning. Daytime charging varies with simulated solar generation and tapers near the upper charge limit. Evening loads then draw from the battery again.
+![Pulse charging at 2.4 kW](screenshots/en/dashboard-charging.png)
 
-For this day, the interface calculates approximately 9.3 kWh received and 9.1 kWh delivered, with state of charge ranging from 36% to 98%. The detail chart shows pack voltage: it sags under load and rises during charging. The daily table and heatmap also use older records, so they extend beyond the selected 24 hours.
+## Idle
 
-History contains averaged values, which can smooth out peaks shorter than ten minutes. WattPost itself draws the colors, scales, lines and totals.
+At 16:30 the load has just disconnected. The panel reads 0 W. The green fill and 98% reading still show how much charge is left.
 
-## History: A Week and Cell Spread
+![Idle battery at 98% and 0 W](screenshots/en/dashboard-idle.png)
 
-![Seven days of changing charge and discharge cycles, with cell voltage spread](screenshots/history-week.png)
+## Pulse under load
 
-1009 points cover seven days. Solar output and cloud cover vary between days, producing different cycle depths and daily charge maxima. The detail chart shows cell voltage spread instead of repeating power. The hourly map below compares morning and evening demand across 14 days; the final day is still incomplete.
+By 20:00 the battery is supplying 600 W, with 75% or 210 Ah left. The minus sign and the direction of the animation indicate discharge.
 
-## History: Temperature Response
+Farther down, compare sensor temperatures and see how far each cell voltage sits above or below the median. The spread chart tracks the gap between the highest and lowest cell voltages.
 
-![Daily History with MOSFET temperature selected in the detail chart](screenshots/history-temperature.png)
+![Full Pulse dashboard with power, sensor temperatures and voltage spread across 16 cells](screenshots/en/dashboard-full.png)
 
-The same daily scenario, with power-switch (MOSFET) temperature selected. These switches react to higher current faster than the battery sensors. Heating and cooling have a time delay; temperature does not simply copy the power trace.
+## Classic
 
-## Dashboard
+Choose **Classic** at the top of the **Dashboard** tab for separate charge and discharge charts. This view shows the same evening readings. Your browser remembers the selection.
 
-![Full WattPost Dashboard with charge, discharge, temperature and 16-cell voltage charts](screenshots/dashboard-full.png)
+![Classic dashboard with separate charge and discharge charts](screenshots/en/dashboard-classic.png)
 
-The snapshot matches the end of the same history: 75% charge, approximately 600 W of load and 210 Ah remaining. Pack voltage equals the sum of cell voltages, and power is calculated from voltage and current.
-
-## BMS Settings
-
-![Demonstration BMS parameters: capacity, protection, balancing and temperature thresholds](screenshots/bms-settings.png)
-
-All 53 parameters have explicitly assigned demonstration values. The name and serial number identify the example; these are not records or settings from a real device. Values illustrate the screen and are not battery configuration recommendations. This demonstration screenshot shows browsing and searching only. Since V20.0.13, the local interface supports editing eligible settings on a compatible JK BMS, reviewing changes and verifying writes by reading settings back. The demonstration does not send commands to a real battery, and the Cloud view remains read-only.
-
-## On a Phone
+## On a phone
 
 <table>
-  <tr><th>Dashboard</th><th>24-hour History</th></tr>
+  <tr><th>Pulse dashboard</th><th>24-hour history</th></tr>
   <tr>
-    <td valign="top"><img src="screenshots/dashboard-mobile.png" alt="Mobile Dashboard: state of charge, load and battery readings" width="300"></td>
-    <td valign="top"><img src="screenshots/history-mobile.png" alt="Mobile History: daily totals, power and state of charge" width="300"></td>
+    <td valign="top"><img src="screenshots/en/dashboard-mobile.png" alt="Mobile Pulse dashboard during discharge" width="300"></td>
+    <td valign="top"><img src="screenshots/en/history-mobile.png" alt="Daily totals, power and charge level on a phone" width="300"></td>
   </tr>
 </table>
 
-Both captures use a 390-pixel-wide viewport and the same telemetry as the desktop views. They show the tops of scrollable pages; the remaining charts and tables continue below.
+Both previews use a 390-pixel viewport. Scroll down in the app for the remaining charts and tables.
 
-## First Setup
+## A day in History
 
-![WattPost setup wizard welcome screen](screenshots/first-setup.png)
+From 20:00 on 23 October to 20:00 on 24 October, Kyiv time, the battery received about 9.3 kWh and delivered 9.1 kWh. Charge ranged from 36% to 98%. The detail chart shows voltage dipping under the morning load and rising during daytime charging.
 
-The existing welcome-screen capture has been retained. Follow the [installation guide](INSTALLATION.en.md) for the connection steps.
+![24-hour history with pack voltage detail and hourly load profile](screenshots/en/history.png)
 
-[How to reproduce the demo and validate the data →](demo/README.md)
+The ten-minute averages can smooth short peaks. The daily table and hourly heatmap also include earlier days.
+
+## A week of cell voltage spread
+
+![Seven days of charge and discharge cycles with cell voltage spread](screenshots/en/history-week.png)
+
+The weekly chart contains 1,009 points. Compare cell voltage spread under load with the spread near the end of charging.
+
+## MOSFET temperature
+
+![Power switch temperature over the same 24 hours](screenshots/en/history-temperature.png)
+
+In this example, the power switches warm up during current peaks and cool gradually as the load drops.
+
+## JK BMS settings
+
+![Capacity, protection, balancing and temperature limits](screenshots/en/bms-settings.png)
+
+The serial number and all 53 parameter values are fictional. Do not use them as setup recommendations. On supported models, the local interface lets you review changes before writing and verify the result by reading the values back. BMS settings are read-only in the Cloud.
+
+## First setup
+
+![Welcome screen in the WattPost V20.0.20 setup wizard](screenshots/en/first-setup.png)
+
+[Connect Wi-Fi and a JK BMS](INSTALLATION.en.md) · [Reproduce these screenshots](demo/README.md)

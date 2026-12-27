@@ -1,29 +1,29 @@
 {
-  "sourceCommit": "b20dceaa01a0039dd1a047d96e04e71ca8e14542",
-  "webTree": "e6131a2a1a4765b1ecabde9031f86fd65533639b",
-  "browser": "153.0.8010.12",
+  "sourceCommit": "fd67d26dc3fb19dbd50ab32c85484bb6fdf6dc5d",
+  "webTree": "4ee39e83772fb4ff8b09e010ffbe319656c92f12",
+  "browser": "159.0.8154.6",
   "now": "2026-10-24T17:00:00.000Z",
   "checks": [
     {
       "name": "dashboard",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 839,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 722,
       "records": 288,
       "canvases": [
         {
-          "id": "charge-chart",
-          "datasets": [
-            145
-          ]
+          "id": "wp-cable"
         },
         {
-          "id": "discharge-chart",
-          "datasets": [
-            145
-          ]
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
         },
         {
           "id": "temperature-chart",
@@ -41,27 +41,71 @@
         }
       ],
       "image": {
-        "width": 1600,
-        "height": 658
+        "width": 1440,
+        "height": 840
       }
     },
     {
       "name": "dashboard-full",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 839,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 722,
       "records": 288,
       "canvases": [
         {
-          "id": "charge-chart",
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 1911
+      }
+    },
+    {
+      "name": "dashboard-classic",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 836,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "discharge-chart",
           "datasets": [
             145
           ]
         },
         {
-          "id": "discharge-chart",
+          "id": "charge-chart",
           "datasets": [
             145
           ]
@@ -82,17 +126,20 @@
         }
       ],
       "image": {
-        "width": 1600,
-        "height": 2265
+        "width": 1440,
+        "height": 1220
       }
     },
     {
       "name": "history",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#history",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 1409,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1408,
       "records": 2016,
       "canvases": [
         {
@@ -122,17 +169,20 @@
         }
       ],
       "image": {
-        "width": 1600,
-        "height": 1770
+        "width": 1440,
+        "height": 1773
       }
     },
     {
       "name": "history-overview",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#history",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 1387,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1386,
       "records": 2016,
       "canvases": [
         {
@@ -162,17 +212,20 @@
         }
       ],
       "image": {
-        "width": 1600,
-        "height": 785
+        "width": 1440,
+        "height": 778
       }
     },
     {
       "name": "history-temperature",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#history",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 1400,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1399,
       "records": 2016,
       "canvases": [
         {
@@ -202,17 +255,20 @@
         }
       ],
       "image": {
-        "width": 1600,
-        "height": 1770
+        "width": 1440,
+        "height": 1773
       }
     },
     {
       "name": "history-week",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#history",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 1377,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1376,
       "records": 2016,
       "canvases": [
         {
@@ -242,16 +298,18 @@
         }
       ],
       "image": {
-        "width": 1600,
-        "height": 1770
+        "width": 1440,
+        "height": 1773
       }
     },
     {
+      "lang": "uk",
       "period14d": true,
       "records": 2017,
       "chartPoints": 2017
     },
     {
+      "lang": "uk",
       "bmsSettings": true,
       "rows": 53,
       "searchFilteredRows": 5,
@@ -259,38 +317,41 @@
     },
     {
       "name": "bms-settings",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#bms-settings",
-      "width": 1600,
-      "scrollWidth": 1600,
-      "content": 5648,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 5676,
       "records": 2017,
       "canvases": [],
       "image": {
-        "width": 1600,
-        "height": 2586
+        "width": 1440,
+        "height": 2670
       }
     },
     {
       "name": "dashboard-mobile",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#dashboard",
       "width": 390,
       "scrollWidth": 390,
-      "content": 821,
+      "content": 722,
       "records": 2017,
       "canvases": [
         {
-          "id": "charge-chart",
-          "datasets": [
-            145
-          ]
+          "id": "wp-cable"
         },
         {
-          "id": "discharge-chart",
-          "datasets": [
-            145
-          ]
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
         },
         {
           "id": "temperature-chart",
@@ -309,16 +370,19 @@
       ],
       "image": {
         "width": 390,
-        "height": 654
+        "height": 855
       }
     },
     {
       "name": "history-mobile",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
       "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
       "url": "#history",
       "width": 390,
       "scrollWidth": 390,
-      "content": 1387,
+      "content": 1386,
       "records": 2017,
       "canvases": [
         {
@@ -349,7 +413,615 @@
       ],
       "image": {
         "width": 390,
-        "height": 946
+        "height": 933
+      }
+    },
+    {
+      "name": "first-setup",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "setup",
+      "title": "WattPost — Перше налаштування",
+      "lang": "uk",
+      "url": "",
+      "width": 1200,
+      "scrollWidth": 1200,
+      "content": 219,
+      "canvases": [],
+      "image": {
+        "width": 1200,
+        "height": 800
+      }
+    },
+    {
+      "name": "dashboard-charging",
+      "at": "2026-10-24T10:10:00.000Z",
+      "snapshot": "charge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 719,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "dashboard-idle",
+      "at": "2026-10-24T13:30:00.000Z",
+      "snapshot": "idle",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "uk",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 656,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "dashboard",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 719,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "dashboard-full",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 719,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 1911
+      }
+    },
+    {
+      "name": "dashboard-classic",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 805,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "discharge-chart",
+          "datasets": [
+            145
+          ]
+        },
+        {
+          "id": "charge-chart",
+          "datasets": [
+            145
+          ]
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 1220
+      }
+    },
+    {
+      "name": "history",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#history",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1366,
+      "records": 2016,
+      "canvases": [
+        {
+          "id": "history-power-chart",
+          "datasets": [
+            145,
+            145
+          ]
+        },
+        {
+          "id": "history-soc-chart",
+          "datasets": [
+            145
+          ]
+        },
+        {
+          "id": "history-mode-chart",
+          "datasets": [
+            3
+          ]
+        },
+        {
+          "id": "history-detail-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 1773
+      }
+    },
+    {
+      "name": "history-overview",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#history",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1346,
+      "records": 2016,
+      "canvases": [
+        {
+          "id": "history-power-chart",
+          "datasets": [
+            145,
+            145
+          ]
+        },
+        {
+          "id": "history-soc-chart",
+          "datasets": [
+            145
+          ]
+        },
+        {
+          "id": "history-mode-chart",
+          "datasets": [
+            3
+          ]
+        },
+        {
+          "id": "history-detail-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 778
+      }
+    },
+    {
+      "name": "history-temperature",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#history",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1362,
+      "records": 2016,
+      "canvases": [
+        {
+          "id": "history-power-chart",
+          "datasets": [
+            145,
+            145
+          ]
+        },
+        {
+          "id": "history-soc-chart",
+          "datasets": [
+            145
+          ]
+        },
+        {
+          "id": "history-mode-chart",
+          "datasets": [
+            3
+          ]
+        },
+        {
+          "id": "history-detail-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 1773
+      }
+    },
+    {
+      "name": "history-week",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#history",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 1339,
+      "records": 2016,
+      "canvases": [
+        {
+          "id": "history-power-chart",
+          "datasets": [
+            1009,
+            1009
+          ]
+        },
+        {
+          "id": "history-soc-chart",
+          "datasets": [
+            1009
+          ]
+        },
+        {
+          "id": "history-mode-chart",
+          "datasets": [
+            3
+          ]
+        },
+        {
+          "id": "history-detail-chart",
+          "datasets": [
+            1009
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 1773
+      }
+    },
+    {
+      "lang": "en",
+      "period14d": true,
+      "records": 2017,
+      "chartPoints": 2017
+    },
+    {
+      "lang": "en",
+      "bmsSettings": true,
+      "rows": 53,
+      "searchFilteredRows": 6,
+      "searchCleared": true
+    },
+    {
+      "name": "bms-settings",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#bms-settings",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 4129,
+      "records": 2017,
+      "canvases": [],
+      "image": {
+        "width": 1440,
+        "height": 2670
+      }
+    },
+    {
+      "name": "dashboard-mobile",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#dashboard",
+      "width": 390,
+      "scrollWidth": 390,
+      "content": 719,
+      "records": 2017,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "name": "history-mobile",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "discharge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "#history",
+      "width": 390,
+      "scrollWidth": 390,
+      "content": 1346,
+      "records": 2017,
+      "canvases": [
+        {
+          "id": "history-power-chart",
+          "datasets": [
+            145,
+            145
+          ]
+        },
+        {
+          "id": "history-soc-chart",
+          "datasets": [
+            145
+          ]
+        },
+        {
+          "id": "history-mode-chart",
+          "datasets": [
+            3
+          ]
+        },
+        {
+          "id": "history-detail-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 390,
+        "height": 944
+      }
+    },
+    {
+      "name": "first-setup",
+      "at": "2026-10-24T17:00:00.000Z",
+      "snapshot": "setup",
+      "title": "WattPost — First Setup",
+      "lang": "en",
+      "url": "",
+      "width": 1200,
+      "scrollWidth": 1200,
+      "content": 187,
+      "canvases": [],
+      "image": {
+        "width": 1200,
+        "height": 800
+      }
+    },
+    {
+      "name": "dashboard-charging",
+      "at": "2026-10-24T10:10:00.000Z",
+      "snapshot": "charge",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 716,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "dashboard-idle",
+      "at": "2026-10-24T13:30:00.000Z",
+      "snapshot": "idle",
+      "title": "WattPost — Battery Energy Monitoring",
+      "lang": "en",
+      "url": "",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "content": 654,
+      "records": 288,
+      "canvases": [
+        {
+          "id": "wp-cable"
+        },
+        {
+          "id": "wp-water"
+        },
+        {
+          "id": "wp-power-plot"
+        },
+        {
+          "id": "temperature-chart",
+          "datasets": [
+            145,
+            145,
+            145
+          ]
+        },
+        {
+          "id": "trend-chart",
+          "datasets": [
+            145
+          ]
+        }
+      ],
+      "image": {
+        "width": 1440,
+        "height": 840
       }
     }
   ],
