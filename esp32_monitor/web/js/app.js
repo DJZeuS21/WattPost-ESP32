@@ -140,11 +140,14 @@
       // Resolve and apply brand logo & favicon
       applyBrandLogo();
       this._initRuntimeContext();
+      this.panelSwitch = document.getElementById('panel-switch');
+      global.WattPostPanel?.bindSwitch(this.panelSwitch);
       // Preserve the mutable trailing text node used by the live BMS badge.
       // No DOM-wide translation observer is needed for its initial placeholder.
       const bmsBadge = document.getElementById('bms-online');
       if (bmsBadge?.lastChild?.nodeType === 3) {
         bmsBadge.lastChild.nodeValue = ' ' + tr('dashboard.waiting_for_bms');
+        document.getElementById('bms-details').textContent = tr('dashboard.waiting_for_bms');
       }
 
       // Hide all views, show the active one
@@ -339,6 +342,16 @@
         : state === 'BMS_OFFLINE' || data?.bms_connected === false ? tr('text.bms_disconnected_f25973') : tr('text.no_connection');
       badge.lastChild.nodeValue = ' ' + (cloudUnavailable ? tr('text.cloud_unavailable')
         : offline ? offlineLabel : stale ? (cloud && !data.has_last_fresh_battery ? tr('dashboard.waiting_for_bms') : tr('text.last_known_data')) : model);
+      badge.title = badge.lastChild.nodeValue.trim();
+      badge.setAttribute('aria-label', badge.title);
+      if (!offline && !stale && !cloudUnavailable) {
+        const jk = /^JK/i.test(data.model);
+        badge.setAttribute('data-short', count > 0 ? count + (jk ? 'S · JK' : 'S') : jk ? 'JK' : 'BMS');
+      } else {
+        badge.removeAttribute('data-short');
+      }
+      const details = document.getElementById('bms-details');
+      if (details) details.textContent = badge.title;
     }
 
     _renderRuntimeStatus(data, state) {
@@ -421,6 +434,7 @@
       const bmsSetView = document.getElementById('view-bms-settings');
 
       if (dashView) dashView.classList.toggle('is-active', tab === 'dashboard');
+      if (this.panelSwitch) this.panelSwitch.hidden = tab !== 'dashboard';
       if (histView) histView.classList.toggle('is-active', tab === 'history');
       if (setView) setView.classList.toggle('is-active', tab === 'settings');
       if (bmsSetView) bmsSetView.classList.toggle('is-active', tab === 'bms-settings');
@@ -432,9 +446,20 @@
 
       // Lazy-init views on first activation
       if (tab === 'dashboard') {
+        // Recreate only this view on a style change. ApiClient replays its
+        // current live and history samples without starting another poller.
+        const design = global.WattPostPanel?.design || 'classic';
+        const preview = this.dashboard?.heroDevOverride;
+        if (this.dashboard && dashView.dataset.design !== design) {
+          this.dashboard.destroy();
+          dashView.replaceWith(this.dashboardTemplate.cloneNode(true));
+          this.dashboard = null;
+        }
         if (!this.dashboard) {
+          this.dashboardTemplate ??= dashView.cloneNode(true);
           this.dashboard = new global.Dashboard();
-          this.dashboard.init();
+          if (preview) this.dashboard.heroDevOverride = preview;
+          this.dashboard.init(design);
         }
       } else if (tab === 'history') {
         const capabilities = global.ApiClient?.getCapabilities?.() || {};

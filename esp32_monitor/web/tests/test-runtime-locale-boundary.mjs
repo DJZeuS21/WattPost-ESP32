@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
 const read=name=>fs.readFileSync(new URL('../js/'+name,import.meta.url),'utf8');
 const normalizer=require('../js/data-normalizer.js');
-const modules=['api.js','data-normalizer.js','energy-flow.js','dashboard.js','history.js'];
+const modules=['api.js','data-normalizer.js','energy-flow.js','pulse.js','dashboard.js','history.js'];
 const cyrillic=/[А-Яа-яІіЇїЄєҐґ]/;
 
 function createLocale(lang='en') {

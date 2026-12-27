@@ -30,13 +30,14 @@
   // Custom plugin that draws a dashed 3-3 Cartesian grid like Recharts (both X and Y)
   const rechartsGridPlugin = {
     id: 'rechartsGrid',
-    beforeDatasetsDraw(chart) {
+    beforeDatasetsDraw(chart, args, options) {
+      const pulse = options?.pulse;
       const { ctx, chartArea, scales } = chart;
       if (!chartArea) return;
       ctx.save();
-      ctx.strokeStyle = GRID_COLOR;
+      ctx.strokeStyle = pulse ? '#303944' : GRID_COLOR;
       ctx.lineWidth = 1;
-      ctx.setLineDash([3, 3]);
+      ctx.setLineDash(pulse ? [2, 4] : [3, 3]);
 
       // Horizontal lines (from Y axis ticks)
       const yScale = scales.y;
@@ -54,7 +55,7 @@
 
       // Vertical lines (from X axis ticks)
       const xScale = scales.x;
-      if (xScale && xScale.ticks) {
+      if (!pulse && xScale && xScale.ticks) {
         for (const t of xScale.ticks) {
           const x = xScale.getPixelForValue(t.value);
           if (x < chartArea.left - 0.5 || x > chartArea.right + 0.5) continue;
@@ -182,6 +183,9 @@
   // Recharts AreaChart with gradient fill + grid + ticks + custom tooltip.
   function makeAreaChart(canvas, config) {
     const ctx = canvas.getContext('2d');
+    const ticks = () => config.pulse
+      ? { color: '#acb5c4', font: { size: 12, weight: 500, family: FONT_SANS } }
+      : { color: TICK_COLOR, font: { size: 11.5, family: FONT_MONO } };
     // Build a vertical gradient for the fill, matching Recharts' linearGradient.
     // The gradient is sized to the canvas CSS height, which changes when the
     // container resizes — so it is rebuilt in onResize (see options below).
@@ -281,6 +285,7 @@
         // wheel + hammer listeners, not gated by options.events.
         events: [],
         plugins: {
+          rechartsGrid: { pulse: !!config.pulse },
           legend: { display: false },
           tooltip: {
             enabled: false,
@@ -357,8 +362,7 @@
             display: config.xHidden ? false : true,
             offset: false, // no padding at edges — category scale default is true, override
             ticks: {
-              color: TICK_COLOR,
-              font: { size: 11.5, family: FONT_MONO },
+              ...ticks(),
               maxRotation: 0,
               autoSkip: true,
               // minTickGap equivalent: use maxTicksLimit based on chart width and label width
@@ -388,8 +392,7 @@
             },
             ticks: {
               padding: 4,
-              color: TICK_COLOR,
-              font: { size: 11.5, family: FONT_MONO },
+              ...ticks(),
               count: config.yTickCount || 4,
               callback: config.yTickFormatter
             }
@@ -1402,27 +1405,31 @@
   function applyYAxisDomain(chart, metricFamily, rawValues, options = {}) {
     if (!chart || !chart.options || !chart.options.scales) return null;
     chart._wattDomainContext = { family: metricFamily, options: Object.assign({}, options) };
-    const domain = computeYAxisDomain(metricFamily, rawValues, options);
-    const yScale = chart.options.scales.y;
+    return setYAxis(chart.options.scales.y, metricFamily, rawValues, options);
+  }
+
+  function setYAxis(yScale, family, values, options) {
+    const domain = computeYAxisDomain(family, values, options);
     if (!yScale) return domain;
 
-    if (!domain.hasData) {
-      yScale.min = undefined;
-      yScale.max = undefined;
-      yScale.beginAtZero = domain.beginAtZero;
-      if (yScale.ticks) yScale.ticks.stepSize = undefined;
-      return domain;
+    // Align grid lines and labels to the same whole units, including when zoomed.
+    if (options.wholeTicks && domain.hasData) {
+      const target = Math.max(1, domain.span / 5);
+      const base = 10 ** Math.floor(Math.log10(target));
+      const step = base * [1, 2, 5, 10].find(n => n * base >= target);
+      domain.min = Math.floor(domain.min / step) * step;
+      domain.max = Math.ceil(domain.max / step) * step;
+      domain.span = domain.max - domain.min;
+      domain.stepSize = step;
     }
-
     yScale.beginAtZero = domain.beginAtZero;
     yScale.min = domain.min;
     yScale.max = domain.max;
     if (!yScale.ticks) yScale.ticks = {};
+    if (options.wholeTicks) yScale.ticks.count = domain.hasData ? domain.span / domain.stepSize + 1 : undefined;
     yScale.ticks.stepSize = domain.stepSize;
-
     if (options.unit !== undefined) {
-      const decimals = options.decimals !== undefined ? options.decimals : 0;
-      yScale.ticks.callback = (val, idx, ticks) => formatAdaptiveValue(val, options.unit, ticks, decimals);
+      yScale.ticks.callback = (val, idx, ticks) => formatAdaptiveValue(val, options.unit, ticks, options.decimals ?? 0);
     }
     return domain;
   }
@@ -1489,26 +1496,7 @@
       (ds.data || []).slice(minIdx, maxIdx + 1)
     );
 
-    const domain = computeYAxisDomain(family, allVisible, opts);
-    if (!domain.hasData) {
-      yScale.min = undefined;
-      yScale.max = undefined;
-      yScale.beginAtZero = domain.beginAtZero;
-      if (yScale.ticks) yScale.ticks.stepSize = undefined;
-      return domain;
-    }
-
-    yScale.beginAtZero = domain.beginAtZero;
-    yScale.min = domain.min;
-    yScale.max = domain.max;
-    if (!yScale.ticks) yScale.ticks = {};
-    yScale.ticks.stepSize = domain.stepSize;
-
-    if (opts.unit !== undefined) {
-      const decimals = opts.decimals !== undefined ? opts.decimals : 0;
-      yScale.ticks.callback = (val, idx, ticks) => formatAdaptiveValue(val, opts.unit, ticks, decimals);
-    }
-    return domain;
+    return setYAxis(yScale, family, allVisible, opts);
   }
 
   let _isResetting = false;

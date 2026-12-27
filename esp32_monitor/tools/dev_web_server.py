@@ -120,13 +120,14 @@ class Handler(BaseHTTPRequestHandler):
             method=method,
         )
         content_type = "application/json"
+        history_context = None
         try:
             with urlopen(request, timeout=proxy_timeout(path)) as response:
                 response_body = response.read()
                 status = response.status
                 content_type = response.headers.get_content_type()
-                if content_type == "application/json":
-                    content_type = "application/json"
+                if method == "GET" and path.split("?", 1)[0] == "/api/history":
+                    history_context = response.headers.get("X-WattPost-History-Context")
         except HTTPError as error:
             response_body = error.read()
             status = error.code
@@ -138,6 +139,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(response_body)))
+        if history_context and "\r" not in history_context and "\n" not in history_context:
+            self.send_header("X-WattPost-History-Context", history_context)
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         try:

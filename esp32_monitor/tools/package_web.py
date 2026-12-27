@@ -27,6 +27,7 @@ RUNTIME_ASSETS = (
     ("/js/data-normalizer.js", "js/data-normalizer.js", "text/javascript; charset=utf-8"),
     ("/js/device-settings.js", "js/device-settings.js", "text/javascript; charset=utf-8"),
     ("/js/energy-flow.js", "js/energy-flow.js", "text/javascript; charset=utf-8"),
+    ("/js/pulse.js", "js/pulse.js", "text/javascript; charset=utf-8"),
     ("/js/history-cache.js", "js/history-cache.js", "text/javascript; charset=utf-8"),
     ("/js/history.js", "js/history.js", "text/javascript; charset=utf-8"),
     ("/js/settings-schema.js", "js/settings-schema.js", "text/javascript; charset=utf-8"),
@@ -58,6 +59,8 @@ def production_bytes(relative: str, source: Path, version: str) -> bytes:
             raise ValueError("index.html DEV_ONLY markers are missing or invalid")
         end += len(DEV_END)
         data = data[:start] + data[end:]
+        # Omit standalone section notes from flash. Keep inline markup and conditional comments.
+        data = re.sub(rb"(?m)^[ \t]*<!-- (?![!\[])[^<>\r\n]* -->[ \t]*\r?\n", b"", data)
 
     if relative.endswith(".html"):
         if VERSION_TOKEN not in data:

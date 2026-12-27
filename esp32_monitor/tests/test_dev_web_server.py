@@ -28,6 +28,7 @@ class UpstreamHandler(BaseHTTPRequestHandler):
         type(self).received_method = "GET"
         body = b"[]"
         self.send_response(200)
+        self.send_header("X-WattPost-History-Context", "fixture:7")
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -128,7 +129,11 @@ class ProxyQueryTest(unittest.TestCase):
             path = "/api/history?limit=144&before=1800000000"
             with urlopen(f"http://127.0.0.1:{proxy.server_port}{path}") as response:
                 self.assertEqual(response.read(), b"[]")
+                self.assertEqual(response.headers.get("X-WattPost-History-Context"), "fixture:7")
             self.assertEqual(UpstreamHandler.received_path, path)
+            with urlopen(f"http://127.0.0.1:{proxy.server_port}/api/live") as response:
+                self.assertIsNone(response.headers.get("X-WattPost-History-Context"))
+                response.read()
         finally:
             SERVER.UPSTREAM = original_upstream
             proxy.shutdown()

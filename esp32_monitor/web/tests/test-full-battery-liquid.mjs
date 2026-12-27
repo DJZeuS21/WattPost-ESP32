@@ -11,6 +11,13 @@ const server = http.createServer((req, res) => {
   if (reqPath === '/') reqPath = '/index.html';
   if (reqPath === '/js/transport.js') reqPath = '/js/transports/local-transport.js';
   const filePath = path.join(ROOT_DIR, reqPath);
+  // This suite verifies Classic's SVG choreography, not Pulse's canvas.
+  if (reqPath === '/index.html') {
+    res.setHeader('Content-Type', 'text/html');
+    res.end(fs.readFileSync(filePath, 'utf8').replace('<head>',
+      "<head><script>localStorage.setItem('wattpost.dashboard.design', 'classic')</script>"));
+    return;
+  }
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     res.writeHead(404); res.end('Not found'); return;
   }

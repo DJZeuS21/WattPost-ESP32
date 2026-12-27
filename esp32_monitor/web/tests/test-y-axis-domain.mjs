@@ -195,6 +195,29 @@ export async function runYAxisDomainTests(computeYAxisDomain, applyYAxisDomain) 
     assert.strictEqual(mockChart.options.scales.y.ticks.stepSize, undefined, 'stepSize must be reset to undefined on no-data');
   }
 
+  // Pulse uses exact labelled units even on a zoomed slice and with arbitrary thresholds.
+  {
+    const y = {ticks: {count: 5}};
+    const values = [-9, 20.7, 22, 46];
+    const chart = {
+      options: {scales: {y}}, scales: {x: {min: 1, max: 2}},
+      data: {labels: [0,1,2,3], datasets: [{data: values}]}
+    };
+    applyYAxisDomain(chart, 'temperature', values, {unit: '°C', wholeTicks: true});
+    assert.ok(y.min <= -9 && y.max >= 46);
+    assert.equal((y.max - y.min) / (y.ticks.count - 1), y.ticks.stepSize);
+    win.WattCharts.applyVisibleYAxisDomain(chart);
+    assert.deepEqual([y.min, y.max, y.ticks.stepSize, y.ticks.count], [19, 24, 1, 6]);
+    for (const threshold of [15, 16, 29]) {
+      applyYAxisDomain(chart, 'cell_spread', [2, 4], {wholeTicks: true, referenceValues: [threshold]});
+      assert.ok(y.max >= threshold);
+      assert.equal((y.max - y.min) / (y.ticks.count - 1), y.ticks.stepSize);
+      if (threshold === 15) assert.deepEqual([y.min, y.max, y.ticks.stepSize, y.ticks.count], [0, 15, 5, 4]);
+    }
+    applyYAxisDomain(chart, 'cell_spread', [], {wholeTicks: true});
+    assert.equal(y.ticks.count, undefined);
+  }
+
   console.log('✅ ALL computeYAxisDomain unit test assertions passed successfully!');
 }
 

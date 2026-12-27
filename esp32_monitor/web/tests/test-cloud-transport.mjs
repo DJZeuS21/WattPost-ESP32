@@ -185,6 +185,7 @@ assert.equal(normalized.esp_uptime, 3723);
 assert.equal(normalized.model, 'JK_PB2A16S20P', 'Cloud dashboard uses the owner-only settings model instead of a generic label');
 assert.equal(normalized.cells.spread_mv, 3);
 assert.equal(normalized.cells.min_cell_index, 0, 'Cloud logical cells derive the lowest-cell highlight from cells_v');
+assert.equal(normalized.cells.has_bms_indices, false, 'legacy computed indices must not appear as BMS readings');
 assert.equal(normalized.cells.max_cell_index, 1, 'Cloud logical cells derive the highest-cell highlight from cells_v');
 assert.deepEqual(normalized.cells.list.map(cell => cell.physicalNumber), [null, null]);
 assert.deepEqual(normalized.cells.list.map(cell => cell.logicalNumber), [1, 2]);
@@ -216,6 +217,7 @@ const indexedTieTransport = new CloudTransport({
 });
 const indexedTie = DataNormalizer.normalizeLive(await indexedTieTransport.fetchLive());
 assert.equal(indexedTie.cells.max_cell_index, 0, 'authoritative Cloud max index wins over all-equal displayed cell values');
+assert.equal(indexedTie.cells.has_bms_indices, true);
 assert.equal(indexedTie.cells.min_cell_index, 1, 'authoritative Cloud min index wins over all-equal displayed cell values');
 assert.equal(indexedTie.cells.spread_mv, 1);
 

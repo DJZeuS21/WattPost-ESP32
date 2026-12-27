@@ -153,7 +153,7 @@
       this._heroLayoutResizeHandler = null;
     }
 
-    init() {
+    init(design = 'classic') {
       const root = document.getElementById('view-dashboard');
       this.root = root;
 
@@ -161,13 +161,20 @@
       this._initThresholdControls();
       this._updateThresholdUI();
 
-      // Init energy flow
-      const svg = document.getElementById('energy-flow-svg');
-      if (svg) {
-        this.energyFlow = new EnergyFlow(svg);
-        this.energyFlow.setState('idle', 0);
+      root.dataset.design = design;
+      if (design === 'pulse') {
+        this.pulse = global.WattPostPanel.create(document.getElementById('wp-pulse'));
+        // Do not announce a normal spread until we have a measurement.
+        document.getElementById('trend-status').hidden = true;
+        document.getElementById('spread-badge').hidden = true;
+      } else {
+        const svg = document.getElementById('energy-flow-svg');
+        if (svg) {
+          this.energyFlow = new EnergyFlow(svg);
+          this.energyFlow.setState('idle', 0);
+        }
+        this._initHeroResponsiveLayout();
       }
-      this._initHeroResponsiveLayout();
 
       // Build charts
       this._buildCharts();
@@ -325,6 +332,7 @@
           const trendData = this._history24h.map(r => r.spread_mv ?? null);
           global.WattCharts.applyYAxisDomain(this.trendChart, 'cell_spread', trendData, {
             unit: 'mV',
+            wholeTicks: !!this.pulse,
             decimals: 0,
             referenceValues: [this.spreadWarningThresholdMv]
           });
@@ -361,6 +369,9 @@
     }
 
     destroy() {
+      this.pulse?.destroy();
+      this._clearCapsuleTimers();
+      clearTimeout(this._wattResetTimer);
       if (this._heroLayoutObserver) {
         this._heroLayoutObserver.disconnect();
         this._heroLayoutObserver = null;
@@ -389,6 +400,8 @@
     }
 
     updateLive(data, connectivityState) {
+      // On transport timeouts ApiClient replays the previous live sample.
+      if (data?.online && connectivityState === 'STALE') data = { ...data, is_stale: true };
       this.liveData = data;
       this.connectivityState = connectivityState || 'FRESH';
 
@@ -434,20 +447,28 @@
     updateHistory(historyRecords, historyState) {
       this.historyRecords = Array.isArray(historyRecords) ? historyRecords : [];
       this.historyState = historyState || this.historyState;
-      this._updateHistoryAvailabilityLabel();
       this._refreshHistoryPanels();
+      this._updateHistoryAvailabilityLabel();
     }
 
     _updateHistoryAvailabilityLabel() {
       const hasHistory = this.historyRecords.length > 0;
-      let text = tr('text.last_24_hours');
-      if (hasHistory && this.historyState === 'STALE') text = tr('text.saved_history_data_may_be_incomplete');
-      if (!hasHistory) {
-        text = this._historyLoadingActive || this.historyState === 'INITIAL_LOADING'
-          ? tr('text.loading_history_881c4c')
-          : tr('text.history_unavailable_939376');
-      }
+      const stale = hasHistory && this.historyState === 'STALE';
+      const loading = !hasHistory && (this._historyLoadingActive || this.historyState === 'INITIAL_LOADING');
+      let text = tr(stale ? 'text.saved_history_data_may_be_incomplete'
+        : loading ? 'text.loading_history_881c4c'
+        : hasHistory ? 'text.last_24_hours' : 'text.history_unavailable_939376');
 
+      if (this.pulse) {
+        const status = document.getElementById('pulse-history-status');
+        if (hasHistory && !this._history24h.length && !stale) text = tr('dashboard.missing');
+        status.hidden = this._history24h.length > 0 && !stale;
+        status.textContent = status.hidden ? '' : text;
+        const label = this.root.querySelector('.temperature-panel .panel-subtext');
+        label.title = text;
+        label.textContent = stale ? tr('dashboard.saved_history') : loading ? tr('text.loading') : text;
+        return;
+      }
       ['charging-panel', 'discharging-panel', 'temperature-panel'].forEach(id => {
         const panel = document.getElementById(id);
         const label = panel && panel.querySelector('.panel-subtext');
@@ -467,6 +488,43 @@
         heroCard.setAttribute('data-hero-state', 'idle');
       }
 
+      this._etaCurrentHistory = [];
+      this._lastEtaState = null;
+      if (this.pulse) this.pulse.update(null, '');
+      else this._resetClassicHero(heroCard);
+
+      // KPI cards
+      this._updateMetricCard('voltage',     { value: '—', unit: 'V',  active: false });
+      this._updateMetricCard('remaining',   { value: '—', unit: 'Ah', active: false });
+      this._updateMetricCard('temperature', { value: '—', unit: '°C', active: false });
+      this._updateMetricCard('spread',      { value: '—', unit: 'mV', active: false });
+
+      // Keep the canonical empty cell and temperature panels visible when the
+      // local API has no fresh BMS sample, matching the shared stale model.
+      this._renderLiveCells({ valid: false, list: [] }, 0);
+      this._renderLiveSensors([]);
+
+      // Reset history/trend stats to unavailable placeholder if no valid history cache exists
+      if (!this.historyRecords || !this.historyRecords.length) {
+        const resetIds = [
+          'charge-avg', 'charge-peak', 'charge-time', 'charge-yesterday',
+          'discharge-avg', 'discharge-peak', 'discharge-time', 'discharge-yesterday',
+          'trend-current', 'trend-max', 'trend-avg'
+        ];
+        resetIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '—';
+        });
+        const cEnergy = document.getElementById('charge-energy');
+        if (cEnergy) cEnergy.textContent = '0.0';
+        const dEnergy = document.getElementById('discharge-energy');
+        if (dEnergy) dEnergy.textContent = '0.0';
+        const spreadBadgeVal = document.querySelector('#spread-badge .spread-value');
+        if (spreadBadgeVal) spreadBadgeVal.textContent = 'Δ —';
+      }
+    }
+
+    _resetClassicHero(heroCard) {
       // Hero
       this._updateDirectionalEta('idle', '');
       const inputCurr = document.getElementById('input-current');
@@ -483,9 +541,6 @@
         if (outputCurr.style.opacity !== '') outputCurr.style.opacity = '';
         if (outputCurr.style.transition !== '') outputCurr.style.transition = '';
       }
-
-      this._etaCurrentHistory = [];
-      this._lastEtaState = null;
 
       const socText = document.getElementById('battery-soc');
       if (socText && socText.firstChild) socText.firstChild.nodeValue = '—';
@@ -532,36 +587,6 @@
       if (heroCard) heroCard.setAttribute('data-hero-state', 'idle');
 
       if (this.energyFlow) this.energyFlow.setState('idle', 0);
-
-      // KPI cards
-      this._updateMetricCard('voltage',     { value: '—', unit: 'V',  active: false });
-      this._updateMetricCard('remaining',   { value: '—', unit: 'Ah', active: false });
-      this._updateMetricCard('temperature', { value: '—', unit: '°C', active: false });
-      this._updateMetricCard('spread',      { value: '—', unit: 'mV', active: false });
-
-      // Keep the canonical empty cell and temperature panels visible when the
-      // local API has no fresh BMS sample, matching the shared stale model.
-      this._renderLiveCells({ valid: false, list: [] }, 0);
-      this._renderLiveSensors([]);
-
-      // Reset history/trend stats to unavailable placeholder if no valid history cache exists
-      if (!this.historyRecords || !this.historyRecords.length) {
-        const resetIds = [
-          'charge-avg', 'charge-peak', 'charge-time', 'charge-yesterday',
-          'discharge-avg', 'discharge-peak', 'discharge-time', 'discharge-yesterday',
-          'trend-current', 'trend-max', 'trend-avg'
-        ];
-        resetIds.forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = '—';
-        });
-        const cEnergy = document.getElementById('charge-energy');
-        if (cEnergy) cEnergy.textContent = '0.0';
-        const dEnergy = document.getElementById('discharge-energy');
-        if (dEnergy) dEnergy.textContent = '0.0';
-        const spreadBadgeVal = document.querySelector('#spread-badge .spread-value');
-        if (spreadBadgeVal) spreadBadgeVal.textContent = 'Δ —';
-      }
     }
 
     _renderLiveState(data) {
@@ -581,6 +606,52 @@
 
       const bgSpot = document.getElementById('bg-spot-primary');
       if (bgSpot) bgSpot.style.background = `radial-gradient(ellipse, ${bgPrimary}, transparent 70%)`;
+
+      // Metric cards
+      const vVal = data.voltage_v != null ? data.voltage_v.toFixed(2) : '—';
+      const rVal = data.remaining_capacity_ah != null ? String(Math.round(data.remaining_capacity_ah)) : '—';
+      const tVal = (data.temperatures && data.temperatures.summary_c != null) ? data.temperatures.summary_c.toFixed(1) : '—';
+      const spreadMv = (data.cells && data.cells.spread_mv != null && Number.isFinite(data.cells.spread_mv))
+        ? data.cells.spread_mv
+        : null;
+      const sVal = spreadMv != null ? String(spreadMv) : '—';
+      const isSpreadWarn = spreadMv != null && spreadMv > this.spreadWarningThresholdMv;
+
+      this._updateMetricCard('voltage',     { value: vVal, unit: 'V',  accent: colors.primary, glow: colors.glow, active: isActive });
+      this._updateMetricCard('remaining',   { value: rVal, unit: 'Ah', accent: colors.primary, glow: colors.glow, active: isActive });
+      this._updateMetricCard('temperature', { value: tVal, unit: '°C', accent: colors.primary, glow: colors.glow, active: isActive, warn: Number(tVal) > 40 });
+      this._updateMetricCard('spread',      { value: sVal, unit: 'mV', accent: colors.primary, glow: colors.glow, active: isActive, warn: isSpreadWarn });
+
+      // Render Dynamic Cell Balance
+      if (this.pulse || data.cells) this._renderLiveCells(data.cells, soc);
+      // Render Dynamic Temperature Sensors
+      if (this.pulse || data.temperatures?.sensors) this._renderLiveSensors(data.temperatures?.sensors);
+
+      // Current & ETA smoothing
+      const currentA = !isStale && data.current_a != null ? Number(data.current_a) : 0;
+      const absCurrent = Math.abs(currentA);
+
+      if (state !== this._lastEtaState) {
+        this._etaCurrentHistory = [];
+        this._lastEtaState = state;
+      }
+      let smoothedCurrent = absCurrent;
+      if (isActive && absCurrent > 0.05) {
+        const now = Date.now();
+        this._etaCurrentHistory.push({ t: now, current: absCurrent });
+        this._etaCurrentHistory = this._etaCurrentHistory.filter(s => now - s.t <= 30000);
+        if (this._etaCurrentHistory.length > 0) {
+          smoothedCurrent = this._etaCurrentHistory.reduce((sum, s) => sum + s.current, 0) / this._etaCurrentHistory.length;
+        }
+      } else {
+        this._etaCurrentHistory = [];
+      }
+
+      const etaDisplay = computeDirectionalEta(state, data, smoothedCurrent);
+      if (this.pulse) {
+        this.pulse.update(data, etaDisplay);
+        return;
+      }
 
       const prevHeroState = this._lastHeroState || 'idle';
       this._lastHeroState = state;
@@ -673,21 +744,6 @@
       const heroAmbient = document.getElementById('hero-ambient-glow');
       if (heroAmbient) heroAmbient.style.background = `radial-gradient(circle, ${heroGlow}, transparent 70%)`;
 
-      // Metric cards
-      const vVal = data.voltage_v != null ? data.voltage_v.toFixed(2) : '—';
-      const rVal = data.remaining_capacity_ah != null ? String(Math.round(data.remaining_capacity_ah)) : '—';
-      const tVal = (data.temperatures && data.temperatures.summary_c != null) ? data.temperatures.summary_c.toFixed(1) : '—';
-      const spreadMv = (data.cells && data.cells.spread_mv != null && Number.isFinite(data.cells.spread_mv))
-        ? data.cells.spread_mv
-        : null;
-      const sVal = spreadMv != null ? String(spreadMv) : '—';
-      const isSpreadWarn = spreadMv != null && spreadMv > this.spreadWarningThresholdMv;
-
-      this._updateMetricCard('voltage',     { value: vVal, unit: 'V',  accent: colors.primary, glow: colors.glow, active: isActive });
-      this._updateMetricCard('remaining',   { value: rVal, unit: 'Ah', accent: colors.primary, glow: colors.glow, active: isActive });
-      this._updateMetricCard('temperature', { value: tVal, unit: '°C', accent: colors.primary, glow: colors.glow, active: isActive, warn: Number(tVal) > 40 });
-      this._updateMetricCard('spread',      { value: sVal, unit: 'mV', accent: colors.primary, glow: colors.glow, active: isActive, warn: isSpreadWarn });
-
       // Battery liquid level & wave colors. When the displayed SoC reaches 100%,
       // switch to a dedicated static-full state instead of freezing a wave at an
       // arbitrary animation phase. The flat fill then covers the entire inner cell.
@@ -759,26 +815,6 @@
       // playback rate eases to zero in the background to avoid wasting motion work.
       this._setLiquidAnimationPlayback(isFull);
 
-      // Current & ETA smoothing
-      const currentA = !isStale && data.current_a != null ? Number(data.current_a) : 0;
-      const absCurrent = Math.abs(currentA);
-
-      if (state !== this._lastEtaState) {
-        this._etaCurrentHistory = [];
-        this._lastEtaState = state;
-      }
-      let smoothedCurrent = absCurrent;
-      if (isActive && absCurrent > 0.05) {
-        const now = Date.now();
-        this._etaCurrentHistory.push({ t: now, current: absCurrent });
-        this._etaCurrentHistory = this._etaCurrentHistory.filter(s => now - s.t <= 30000);
-        if (this._etaCurrentHistory.length > 0) {
-          smoothedCurrent = this._etaCurrentHistory.reduce((sum, s) => sum + s.current, 0) / this._etaCurrentHistory.length;
-        }
-      } else {
-        this._etaCurrentHistory = [];
-      }
-
       // Amperage display (exclusive to active side; magnitude without sign)
       const inputCurr = document.getElementById('input-current');
       const outputCurr = document.getElementById('output-current');
@@ -821,8 +857,6 @@
         }
       }
 
-      // Directional ETA computation
-      const etaDisplay = computeDirectionalEta(state, data, smoothedCurrent);
       this._updateDirectionalEta(state, etaDisplay);
 
       const batteryPulse = document.getElementById('battery-pulse');
@@ -847,11 +881,6 @@
       if (this.energyFlow) {
         this.energyFlow.setState(state, power, soc);
       }
-
-      // Render Dynamic Cell Balance
-      if (data.cells) this._renderLiveCells(data.cells, soc);
-      // Render Dynamic Temperature Sensors
-      if (data.temperatures && data.temperatures.sensors) this._renderLiveSensors(data.temperatures.sensors);
 
       if (heroCard) heroCard.setAttribute('data-telemetry-state', isStale ? 'stale' : 'live');
       if (isStale) {
@@ -2552,7 +2581,10 @@
       const unitEl = card.querySelector('.metric-value-unit');
       const accentLine = card.querySelector('.metric-accent-line');
 
-      if (numEl) numEl.textContent = opts.value;
+      if (numEl) {
+        numEl.textContent = opts.value;
+        if (this.pulse) numEl.toggleAttribute('data-long', String(opts.value).length > 5);
+      }
       if (unitEl && opts.unit) unitEl.textContent = opts.unit;
 
       const isWarn = !!opts.warn;
@@ -2596,6 +2628,8 @@
     _renderLiveCells(cellData, soc) {
       const grid = document.getElementById('cell-bars-grid');
       if (!grid) return;
+      const key = this.pulse && document.getElementById('wp-deviation');
+      const extremes = this.pulse && document.getElementById('wp-extremes');
 
       if (!cellData || !cellData.valid || !cellData.list.length) {
         grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#8b949e;padding:20px;">' + tr('dashboard.cells_unavailable') + '</div>';
@@ -2603,7 +2637,14 @@
         const spreadBadgeVal = document.querySelector('#spread-badge .spread-value');
         if (spreadBadgeVal) spreadBadgeVal.textContent = 'Δ —';
         const curEl = document.getElementById('trend-current');
-        if (curEl && (!this.historyRecords || !this.historyRecords.length)) curEl.textContent = '—';
+        if (curEl && (key || !this.historyRecords || !this.historyRecords.length)) curEl.textContent = '—';
+        if (key) {
+          key.hidden = true;
+          extremes.hidden = true;
+          grid.className = 'cell-bars-grid';
+          document.getElementById('trend-status').hidden = true;
+          document.getElementById('spread-badge').hidden = true;
+        }
         return;
       }
 
@@ -2615,12 +2656,23 @@
       const spreadMv = cellData.spread_mv;
       const minIdx = cellData.min_cell_index;
       const maxIdx = cellData.max_cell_index;
+      const slot = i => String(cells[i].physicalNumber ?? cells[i].logicalNumber ?? i + 1).padStart(2, '0');
 
       // 1. Maintain in-place DOM nodes and generic data-driven layout
       const expectedClass = `cell-bars-grid cols-${count} count-${count}`;
       if (grid.className !== expectedClass) grid.className = expectedClass;
       grid.style.setProperty('--cell-count', count);
-      if (count <= 4) {
+      if (key) {
+        key.hidden = false;
+        key.textContent = tr('dashboard.deviation', { value: refV.toFixed(4).replace(/0$/, '') });
+        extremes.hidden = !cellData.has_bms_indices || minIdx === maxIdx;
+        if (!extremes.hidden) {
+          extremes.firstElementChild.firstElementChild.textContent = '№' + slot(minIdx);
+          extremes.lastElementChild.firstElementChild.textContent = '№' + slot(maxIdx);
+        }
+        document.getElementById('trend-status').hidden = spreadMv == null;
+        document.getElementById('spread-badge').hidden = spreadMv == null;
+      } else if (count <= 4) {
         grid.style.maxWidth = `${count * 110}px`;
       } else if (count <= 8) {
         grid.style.maxWidth = `${count * 95}px`;
@@ -2628,12 +2680,17 @@
         grid.style.maxWidth = '';
       }
 
-      if (grid.children.length !== count) {
+      if (grid.children.length !== count || !grid.firstElementChild?.classList.contains('cell-item')) {
         grid.innerHTML = '';
         for (let i = 0; i < count; i++) {
           const item = document.createElement('div');
           item.className = 'cell-item';
-          item.innerHTML = `
+          item.innerHTML = this.pulse ? `
+            <span class="cell-num"></span>
+            <span class="cell-voltage"></span>
+            <span class="wp-offset"></span>
+            <span class="wp-rail" aria-hidden="true"></span>
+          ` : `
             <div class="cell-voltage">0.000</div>
             <div class="cell-bar-col">
               <div class="cell-bar-fill" style="height:0%;">
@@ -2649,6 +2706,7 @@
       const deadbandMv = 2;
       const fullDeviationMv = 50;
       const maxCorrectionPercent = 15;
+      const range = Math.max(5, (maxV - refV) * 1000, (refV - minV) * 1000);
 
       cells.forEach((c, i) => {
         const item = grid.children[i];
@@ -2658,6 +2716,19 @@
         const isMax = maxIdx != null && i === maxIdx && minIdx !== maxIdx;
 
         const deltaMv = (c.voltage_v - refV) * 1000;
+        const numEl = item.querySelector('.cell-num');
+        const voltageEl = item.querySelector('.cell-voltage');
+        const extreme = isMax ? 'is-max' : isMin ? 'is-min' : '';
+        numEl.textContent = slot(i);
+        numEl.className = 'cell-num ' + extreme;
+        voltageEl.textContent = c.voltage_v.toFixed(3);
+        voltageEl.className = 'cell-voltage ' + extreme;
+        if (this.pulse) {
+          const offset = Math.round(deltaMv * 10) / 10;
+          item.querySelector('.wp-offset').textContent = (offset > 0 ? '+' : '') + offset;
+          item.style.setProperty('--offset', deltaMv / range);
+          return;
+        }
         const absDelta = Math.abs(deltaMv);
 
         let correction = 0;
@@ -2669,27 +2740,15 @@
         const fillPercent = Math.max(0, Math.min(100, Math.round(soc + correction)));
         const cellColors = getCellRelativeColors(deltaMv);
 
-        const voltageEl = item.querySelector('.cell-voltage');
         const colEl = item.querySelector('.cell-bar-col');
         const fillEl = item.querySelector('.cell-bar-fill');
         const topEl = item.querySelector('.cell-bar-fill-top');
-        const numEl = item.querySelector('.cell-num');
-
-        if (voltageEl) {
-          voltageEl.textContent = c.voltage_v.toFixed(3);
-          voltageEl.className = `cell-voltage ${isMax ? 'is-max' : isMin ? 'is-min' : ''}`;
-        }
         if (colEl) colEl.className = `cell-bar-col ${isMax ? 'is-max' : isMin ? 'is-min' : ''}`;
         if (fillEl) {
           fillEl.style.height = `${fillPercent}%`;
           fillEl.style.background = cellColors.cssGradient;
         }
         if (topEl) topEl.style.color = cellColors.top;
-        if (numEl) {
-          const displayedNumber = c.physicalNumber ?? c.logicalNumber ?? (i + 1);
-          numEl.textContent = String(displayedNumber).padStart(2, '0');
-          numEl.className = `cell-num ${isMax ? 'is-max' : isMin ? 'is-min' : ''}`;
-        }
       });
 
       // Spread status badge
@@ -2726,11 +2785,27 @@
       }
     }
 
+    _highlightSensor(id) {
+      this._activeSensor = id;
+      const chart = this.temperatureChart;
+      if (!chart) return;
+      for (const line of chart.data.datasets) {
+        const active = line.label === id;
+        line.order = active ? -1 : 0;
+        line.borderWidth = active ? 3 : 1.8;
+        line.borderColor = line.pointHoverBackgroundColor + (id && !active ? '40' : '');
+      }
+    }
+
     _renderLiveSensors(sensors) {
       const grid = document.getElementById('sensor-grid');
       if (!grid) return;
 
       if (!Array.isArray(sensors) || !sensors.length) {
+        if (this.pulse && this.temperatureChart?.data.datasets.length) {
+          this.temperatureChart.data.datasets = [];
+          this.temperatureChart.update('none');
+        }
         grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#8b949e;padding:14px;">' + tr('dashboard.temperatures_unavailable') + '</div>';
         return;
       }
@@ -2741,32 +2816,58 @@
       const newIds = sensors.map(s => s.id);
 
       if (existingIds.join(',') !== newIds.join(',')) {
-        grid.innerHTML = '';
+        this._activeSensor = null;
+        let pinned = null;
+        const highlight = id => {
+          for (const row of grid.querySelectorAll('.sensor-card')) {
+            row.setAttribute('aria-pressed', String(pinned === row.dataset.sensorId));
+            row.classList.toggle('is-highlighted', id === row.dataset.sensorId);
+          }
+          if (this._activeSensor === id) return;
+          this._highlightSensor(id);
+          this.temperatureChart?.update('none');
+        };
+        grid.innerHTML = this.pulse ? `
+          <div class="wp-sensor-labels">
+            <span>${tr('dashboard.sensor')}</span><span>${tr('dashboard.now')}</span>
+            <span>${tr('dashboard.min_abbrev')}</span><span>${tr('dashboard.max_abbrev')}</span>
+          </div>` : '';
         sensors.forEach(s => {
-          const card = document.createElement('div');
+          const card = document.createElement(this.pulse ? 'button' : 'div');
           card.className = 'sensor-card';
           card.dataset.sensorId = s.id;
+          if (this.pulse) {
+            card.type = 'button';
+            card.setAttribute('aria-pressed', 'false');
+            card.setAttribute('aria-controls', 'temperature-chart');
+            card.onpointerenter = e => { if (e.pointerType !== 'touch') highlight(s.id); };
+            card.onpointerleave = card.onblur = () => highlight(pinned);
+            card.onfocus = () => { if (card.matches(':focus-visible')) highlight(s.id); };
+            card.onclick = () => highlight(pinned = pinned === s.id ? null : s.id);
+            card.onkeydown = e => { if (e.key === 'Escape') highlight(pinned = null); };
+          }
           card.innerHTML = `
-            <div class="sensor-head">
+            <span class="sensor-head">
               <span class="sensor-dot" style="background:${s.color}; color:${s.color};"></span>
               <span class="sensor-name" data-i18n-ignore>${escapeHtml(sensorLabel(s))}</span>
-            </div>
-            <div class="sensor-value-row">
-              <div class="sensor-value"><span class="sensor-current">${s.val_c.toFixed(1)}</span><small class="sensor-unit">°C</small></div>
-              <div class="sensor-minmax">
-                <div class="sensor-minmax-col">
+            </span>
+            <span class="sensor-value-row">
+              <span class="sensor-value"><span class="sensor-current">${s.val_c.toFixed(1)}</span><small class="sensor-unit">°C</small></span>
+              <span class="sensor-minmax">
+                <span class="sensor-minmax-col">
                   <span class="sensor-minmax-label">${tr('dashboard.min_abbrev')}</span>
                   <strong class="sensor-min">—</strong>
-                </div>
-                <div class="sensor-minmax-col">
+                </span>
+                <span class="sensor-minmax-col">
                   <span class="sensor-minmax-label">${tr('dashboard.max_abbrev')}</span>
                   <strong class="sensor-max">—</strong>
-                </div>
-              </div>
-            </div>
+                </span>
+              </span>
+            </span>
           `;
           grid.appendChild(card);
         });
+        if (this.pulse && this._history24h.length) this._refreshHistoryPanels();
       } else {
         sensors.forEach((s, i) => {
           const card = existingCards[i];
@@ -2783,6 +2884,108 @@
       const emptyLabels = [];
       const emptyData = [];
 
+      if (!this.pulse) this._buildClassicCharts(makeAreaChart);
+
+      this.temperatureChart = makeAreaChart(document.getElementById('temperature-chart'), {
+        pulse: !!this.pulse,
+        datasets: [],
+        labels: emptyLabels,
+        yBeginAtZero: false,
+        yTickCount: 5,
+        marginTop: 12,
+        marginRight: 0,
+        minTickGap: 45,
+        yTickFormatter: (v, idx, ticks) => global.WattCharts.formatAdaptiveValue(v, '°C', ticks, 0),
+        xTickFormatter: (val) => global.WattCharts.formatTimeShort(val),
+        tooltipHtml: (dataPoints) => {
+          if (!dataPoints.length || !this._history24h) return '';
+          const idx = dataPoints[0].dataIndex;
+          const pt = this._history24h[idx];
+          if (!pt) return '';
+          const sensors = (this.liveData && this.liveData.temperatures && this.liveData.temperatures.sensors) || [];
+          const rows = sensors.map(s => {
+            const val = pt.temps[s.id];
+            const valStr = val != null ? `${val.toFixed(1)} °C` : '—';
+            return `
+              <div class="chart-tooltip-row">
+                <span class="chart-tooltip-dot" style="background:${s.color};"></span>
+                <span style="color:#8b949e;">${escapeHtml(sensorLabel(s))}</span>
+                <strong style="color:#e6edf3; margin-left: auto;">${valStr}</strong>
+              </div>
+            `;
+          }).join('');
+          return `
+            <div class="chart-tooltip-time">${global.WattCharts.formatDateTimeShort(pt.t * 1000)}</div>
+            ${rows}
+          `;
+        }
+      });
+
+      this.trendChart = makeAreaChart(document.getElementById('trend-chart'), {
+        pulse: !!this.pulse,
+        datasets: [{
+          label: 'spread',
+          color: '#58a6ff',
+          data: emptyData,
+          fillTop: 0.22,
+          fillMid: 0.02
+        }],
+        labels: emptyLabels,
+        yBeginAtZero: true,
+        yTickCount: 5,
+        marginTop: 10,
+        marginRight: 0,
+        minTickGap: 45,
+        yTickFormatter: (v, idx, ticks) => global.WattCharts.formatAdaptiveValue(v, 'mV', ticks, 0),
+        xTickFormatter: (val) => global.WattCharts.formatTimeShort(val),
+        extraPlugins: [{
+          id: 'referenceLinesInstance',
+          afterDatasetsDraw: (chart) => {
+            const color = this.pulse ? '#a9b5c6' : '#d29922';
+            const opts = { lines: [
+              {
+                y: this.spreadWarningThresholdMv,
+                color: color + '80',
+                dash: [4, 4],
+                label: tr('dashboard.warning_threshold', { threshold: this.spreadWarningThresholdMv }),
+                borderColor: color + '66',
+                textColor: color
+              }
+            ] };
+            global.WattCharts.referenceLinesPlugin.afterDatasetsDraw(chart, null, opts);
+          }
+        }],
+        tooltipHtml: (dataPoints) => {
+          if (!dataPoints.length || !this._history24h) return '';
+          const idx = dataPoints[0].dataIndex;
+          const pt = this._history24h[idx];
+          if (!pt || pt.spread_mv == null) return '';
+          const val = pt.spread_mv;
+          const isWarn = val > this.spreadWarningThresholdMv;
+          const statusText = isWarn 
+            ? tr('dashboard.warning_above', { threshold: this.spreadWarningThresholdMv })
+            : tr('dashboard.normal_below', { threshold: this.spreadWarningThresholdMv });
+          const statusColor = isWarn ? '#d29922' : '#58a6ff';
+          return `
+            <div class="chart-tooltip-time">${global.WattCharts.formatDateTimeShort(pt.t * 1000)}</div>
+            <div class="chart-tooltip-row">
+              <strong style="color:#e6edf3;">${tr('dashboard.spread_mv', { value: val })}</strong>
+              <span style="font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;color:${statusColor};background:${statusColor}18;">${statusText}</span>
+            </div>
+          `;
+        }
+      });
+
+      // Bind reset buttons for all Dashboard charts
+      global.WattCharts.bindChartResetButton(this.chargeChart);
+      global.WattCharts.bindChartResetButton(this.dischargeChart);
+      global.WattCharts.bindChartResetButton(this.temperatureChart);
+      global.WattCharts.bindChartResetButton(this.trendChart);
+    }
+
+    _buildClassicCharts(makeAreaChart) {
+      const emptyLabels = [];
+      const emptyData = [];
       this.chargeChart = makeAreaChart(document.getElementById('charge-chart'), {
         datasets: [{
           label: 'charge',
@@ -2844,99 +3047,6 @@
           `;
         }
       });
-
-      this.temperatureChart = makeAreaChart(document.getElementById('temperature-chart'), {
-        datasets: [],
-        labels: emptyLabels,
-        yBeginAtZero: false,
-        yTickCount: 5,
-        marginTop: 12,
-        marginRight: 0,
-        minTickGap: 45,
-        yTickFormatter: (v, idx, ticks) => global.WattCharts.formatAdaptiveValue(v, '°C', ticks, 0),
-        xTickFormatter: (val) => global.WattCharts.formatTimeShort(val),
-        tooltipHtml: (dataPoints) => {
-          if (!dataPoints.length || !this._history24h) return '';
-          const idx = dataPoints[0].dataIndex;
-          const pt = this._history24h[idx];
-          if (!pt) return '';
-          const sensors = (this.liveData && this.liveData.temperatures && this.liveData.temperatures.sensors) || [];
-          const rows = sensors.map(s => {
-            const val = pt.temps[s.id];
-            const valStr = val != null ? `${val.toFixed(1)} °C` : '—';
-            return `
-              <div class="chart-tooltip-row">
-                <span class="chart-tooltip-dot" style="background:${s.color};"></span>
-                <span style="color:#8b949e;">${escapeHtml(sensorLabel(s))}</span>
-                <strong style="color:#e6edf3; margin-left: auto;">${valStr}</strong>
-              </div>
-            `;
-          }).join('');
-          return `
-            <div class="chart-tooltip-time">${global.WattCharts.formatDateTimeShort(pt.t * 1000)}</div>
-            ${rows}
-          `;
-        }
-      });
-
-      this.trendChart = makeAreaChart(document.getElementById('trend-chart'), {
-        datasets: [{
-          label: 'spread',
-          color: '#58a6ff',
-          data: emptyData,
-          fillTop: 0.22,
-          fillMid: 0.02
-        }],
-        labels: emptyLabels,
-        yBeginAtZero: true,
-        yTickCount: 5,
-        marginTop: 10,
-        marginRight: 0,
-        minTickGap: 45,
-        yTickFormatter: (v, idx, ticks) => global.WattCharts.formatAdaptiveValue(v, 'mV', ticks, 0),
-        xTickFormatter: (val) => global.WattCharts.formatTimeShort(val),
-        extraPlugins: [{
-          id: 'referenceLinesInstance',
-          afterDatasetsDraw: (chart) => {
-            const opts = { lines: [
-              { 
-                y: this.spreadWarningThresholdMv, 
-                color: 'rgba(210,153,34,0.45)', 
-                dash: [4, 4], 
-                label: tr('dashboard.warning_threshold', { threshold: this.spreadWarningThresholdMv }),
-                borderColor: 'rgba(210,153,34,0.4)', 
-                textColor: '#d29922' 
-              }
-            ] };
-            global.WattCharts.referenceLinesPlugin.afterDatasetsDraw(chart, null, opts);
-          }
-        }],
-        tooltipHtml: (dataPoints) => {
-          if (!dataPoints.length || !this._history24h) return '';
-          const idx = dataPoints[0].dataIndex;
-          const pt = this._history24h[idx];
-          if (!pt || pt.spread_mv == null) return '';
-          const val = pt.spread_mv;
-          const isWarn = val > this.spreadWarningThresholdMv;
-          const statusText = isWarn 
-            ? tr('dashboard.warning_above', { threshold: this.spreadWarningThresholdMv })
-            : tr('dashboard.normal_below', { threshold: this.spreadWarningThresholdMv });
-          const statusColor = isWarn ? '#d29922' : '#58a6ff';
-          return `
-            <div class="chart-tooltip-time">${global.WattCharts.formatDateTimeShort(pt.t * 1000)}</div>
-            <div class="chart-tooltip-row">
-              <strong style="color:#e6edf3;">${tr('dashboard.spread_mv', { value: val })}</strong>
-              <span style="font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;color:${statusColor};background:${statusColor}18;">${statusText}</span>
-            </div>
-          `;
-        }
-      });
-
-      // Bind reset buttons for all Dashboard charts
-      global.WattCharts.bindChartResetButton(this.chargeChart);
-      global.WattCharts.bindChartResetButton(this.dischargeChart);
-      global.WattCharts.bindChartResetButton(this.temperatureChart);
-      global.WattCharts.bindChartResetButton(this.trendChart);
     }
 
     _refreshHistoryPanels() {
@@ -2944,6 +3054,7 @@
       const nowSec = Math.floor(Date.now() / 1000);
       const history24h = records.filter(r => r.t >= nowSec - 86400 && r.t <= nowSec);
       this._history24h = history24h;
+      this.pulse?.history(history24h, nowSec);
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
       const from = yesterday.getTime() / 1000, to = today.getTime() / 1000;
@@ -2955,7 +3066,14 @@
         const yStats = global.DataNormalizer.energyStats(yesterdayRecords, direction);
         const value = (id, text) => { const element = document.getElementById(id); if (element) element.textContent = text; };
         const measured = stats.validIntervals > 0;
-        value(prefix + '-energy', measured ? (stats.wattHours / 1000).toFixed(1) : '—');
+        const kwh = measured ? (stats.wattHours / 1000).toFixed(1) : '—';
+        value(prefix + '-energy', kwh);
+        if (this.pulse) {
+          const amount = document.getElementById('pulse-' + prefix);
+          const wh = stats.wattHours;
+          amount.textContent = !measured ? '—' : wh < 1000 ? Math.round(wh) : (wh / 1000).toFixed(2);
+          amount.nextElementSibling.textContent = !measured ? '' : wh < 1000 ? 'Wh' : 'kWh';
+        }
         value(prefix + '-avg', measured ? `${Math.round(stats.average)} W` : '—');
         value(prefix + '-peak', measured ? `${Math.round(stats.peak)} W` : '—');
         value(prefix + '-time', measured ? tr('dashboard.hours_minutes_compact', { hours: Math.floor(stats.seconds / 3600), minutes: Math.floor(stats.seconds % 3600 / 60) }) : '—');
@@ -2963,9 +3081,6 @@
           ? `${(yStats.wattHours / 1000).toFixed(1)} kWh`
           : status?.limited ? tr('text.incomplete_day') : this._historyLoadingActive ? tr('text.loading') : '—');
       }
-
-      // Zoom-preserving chart updates go through the shared WattCharts helper
-      // (aliased at module scope — single implementation for the whole app).
 
       const timestamps = history24h.map(r => r.t * 1000);
 
@@ -3018,10 +3133,11 @@
               pointHoverBorderWidth: 2,
               spanGaps: true
             }));
+            if (this._activeSensor) this._highlightSensor(this._activeSensor);
           },
           'temperature',
           allVals,
-          { unit: '°C', decimals: 0 }
+          { unit: '°C', decimals: 0, wholeTicks: !!this.pulse }
         );
 
         // Update MIN/MAX on sensor cards
@@ -3044,15 +3160,11 @@
       // Trend Chart
       const spreadVals = history24h.map(r => r.spread_mv).filter(v => v != null);
       if (this.trendChart) {
-        if (spreadVals.length) {
-          const maxSpread24h = Math.max(...spreadVals);
-          const avgSpread24h = (spreadVals.reduce((a, b) => a + b, 0) / spreadVals.length).toFixed(1);
-
-          const maxEl = document.getElementById('trend-max');
-          if (maxEl) maxEl.textContent = `${maxSpread24h} mV`;
-          const avgEl = document.getElementById('trend-avg');
-          if (avgEl) avgEl.textContent = `${avgSpread24h} mV`;
-        }
+        const maxEl = document.getElementById('trend-max');
+        const avgEl = document.getElementById('trend-avg');
+        if (maxEl) maxEl.textContent = spreadVals.length ? `${Math.max(...spreadVals)} mV` : '—';
+        if (avgEl) avgEl.textContent = spreadVals.length
+          ? `${(spreadVals.reduce((a, b) => a + b, 0) / spreadVals.length).toFixed(1)} mV` : '—';
 
         const trendData = history24h.map(r => r.spread_mv ?? null);
         updateChartPreservingZoom(
@@ -3064,6 +3176,7 @@
           {
             unit: 'mV',
             decimals: 0,
+            wholeTicks: !!this.pulse,
             referenceValues: [this.spreadWarningThresholdMv]
           }
         );

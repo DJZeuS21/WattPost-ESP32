@@ -318,12 +318,8 @@
     let max_cell_index = parseCellIndex(raw.bms_max_cell_index, activeCount);
     let min_cell_index = parseCellIndex(raw.bms_min_cell_index, activeCount);
 
-    // Local JK telemetry carries authoritative BMS min/max indices and those
-    // remain the source of truth whenever they are present. Cloud telemetry
-    // intentionally transports only the logical active-cell voltage vector, so
-    // there is no BMS index to preserve there. Derive a deterministic fallback
-    // only for that logical representation; this restores the same MAX/MIN UI
-    // semantics without changing local authoritative behavior.
+    // Legacy Cloud snapshots have voltages only. Never label those inferred indices as BMS readings.
+    const has_bms_indices = max_cell_index != null && min_cell_index != null;
     if (logicalCells && cellVoltages.length) {
       if (max_cell_index == null) {
         const maxVoltage = Math.max(...cellVoltages);
@@ -372,6 +368,7 @@
         max_v: max_cell_v,
         spread_mv: live_spread_mv,
         median_v,
+        has_bms_indices,
         max_cell_index,
         min_cell_index,
         bms_delta_mv,

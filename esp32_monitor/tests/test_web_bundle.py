@@ -32,6 +32,7 @@ EXPECTED_FILES = {
     "js/data-normalizer.js.gz",
     "js/device-settings.js.gz",
     "js/energy-flow.js.gz",
+    "js/pulse.js.gz",
     "js/history-cache.js.gz",
     "js/history.js.gz",
     "js/settings-schema.js.gz",
@@ -62,6 +63,7 @@ EXPECTED_ROUTES = {
     "/js/data-normalizer.js": ["js/data-normalizer.js.gz", "text/javascript; charset=utf-8"],
     "/js/device-settings.js": ["js/device-settings.js.gz", "text/javascript; charset=utf-8"],
     "/js/energy-flow.js": ["js/energy-flow.js.gz", "text/javascript; charset=utf-8"],
+    "/js/pulse.js": ["js/pulse.js.gz", "text/javascript; charset=utf-8"],
     "/js/history-cache.js": ["js/history-cache.js.gz", "text/javascript; charset=utf-8"],
     "/js/history.js": ["js/history.js.gz", "text/javascript; charset=utf-8"],
     "/js/settings-schema.js": ["js/settings-schema.js.gz", "text/javascript; charset=utf-8"],
@@ -123,6 +125,8 @@ class ProductionWebBundleTest(unittest.TestCase):
                     if source_relative == "index.html":
                         self.assertNotIn(b"hero-dev-panel", unpacked)
                         self.assertNotIn(b"DEV_ONLY", unpacked)
+                        self.assertNotIn(b"<!-- Grid background -->", unpacked)
+                        self.assertIn(b'id="wp-extremes"', unpacked)
                         self.assertIn(
                             f'<div class="app-version" id="app-version">{VERSION}</div>',
                             html,
@@ -145,10 +149,9 @@ class ProductionWebBundleTest(unittest.TestCase):
                     )
                     self.assertEqual(unpacked, expected_source.read_bytes())
 
-            # Fresh read/retry UX and reason-specific bilingual diagnostics add
-            # ~2 KiB gzip. Keep a tight bundle budget; app_check_size separately
-            # verifies the unchanged OTA slot has sufficient space.
-            self.assertLess(total_size, 300_000)
+            # Pulse and Classic share the same assets. Allow 16 KB for the
+            # new view on top of the 294,253-byte V20.0.16 bundle.
+            self.assertLess(total_size, 311_000)
 
     def test_static_assets_do_not_use_immutable_cache_without_hashed_urls(self):
         server_source = (PROJECT_ROOT / "main" / "main.c").read_text()

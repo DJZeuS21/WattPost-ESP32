@@ -5,7 +5,8 @@ import vm from 'node:vm';
 
 function harness(language = 'uk') {
   const dot = { style: {} };
-  const badge = { style: {}, classList: { toggle() {} }, lastChild: {}, querySelector: () => dot, setAttribute() {} };
+  const badge = { style: {}, classList: { toggle() {} }, lastChild: {}, querySelector: () => dot,
+    setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { delete this[name]; } };
   const banner = { hidden: true, textContent: '', setAttribute() {} };
   const browserLanguage = language === 'en' ? 'en-US' : 'uk-UA';
   const window = { location: { hash: '#history', search: '' }, navigator: { language: browserLanguage, languages: [browserLanguage] }, localStorage: { getItem: () => null, setItem() {} } };
@@ -27,10 +28,13 @@ test('header works independently of Dashboard and survives tab changes', () => {
   app._renderBmsStatus({ online: false }, 'BMS_OFFLINE');
   assert.match(badge.lastChild.nodeValue, /не підключена/);
   app.tab = 'settings';
-  app._renderBmsStatus({ online: true, state: 'charging', model: 'JK', cells: { count: 8 } }, 'FRESH');
-  assert.equal(badge.lastChild.nodeValue, ' 8S · JK');
+  app._renderBmsStatus({ online: true, state: 'charging', model: 'JK_PB2A16S20P', cells: { count: 8 } }, 'FRESH');
+  assert.equal(badge.lastChild.nodeValue, ' 8S · JK_PB2A16S20P');
+  assert.equal(badge['aria-label'], '8S · JK_PB2A16S20P');
+  assert.equal(badge['data-short'], '8S · JK');
   app._renderBmsStatus({ online: true, state: 'charging' }, 'STALE');
   assert.match(badge.lastChild.nodeValue, /Останні відомі/);
+  assert.equal(badge['data-short'], undefined);
 });
 
 test('online ESP with old telemetry shows stale global status and its timestamp', () => {
